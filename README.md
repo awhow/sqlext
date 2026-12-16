@@ -186,15 +186,3 @@ emp.delete(&pool).await?;
   implement `ToRow` for it, and the compiler names the field type that's
   missing `sqlx::Encode` or `sqlx::Type`.
 
-## Development
-
-```sh
-cargo test                                  # all tests
-TRYBUILD=overwrite cargo test --test ui     # regenerate expected compile errors
-```
-
-Tests run against an in-memory SQLite database; no server is needed.
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).

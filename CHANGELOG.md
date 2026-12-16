@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Postgres integration tests (`tests/postgres.rs`), which run when
+  `DATABASE_URL` is set.
+- `CONTRIBUTING.md` with how to run the tests.
+- GitHub Actions CI: formatting, clippy, all tests (with a Postgres
+  service), and a build check on Rust 1.88.
+
 ## [0.3.1] - 2026-12-15
 
 ### Changed
