@@ -1,0 +1,5 @@
+error: expected `#[sqlext(...)]` with a list of options
+ --> tests/ui/bare_attribute.rs:2:3
+  |
+2 | #[sqlext]
+  |   ^^^^^^

@@ -7,12 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- `sqlext` re-exports `sqlx` (`sqlext::sqlx`) and, through the new default
+  `derive` feature, `#[derive(ToRow)]`. Depending on `sqlext` alone is now
+  enough.
+- `#[derive(ToRow)]` supports generic structs and structs with lifetime
+  parameters.
+- Tests: SQLite integration tests, backend compile checks, and trybuild
+  compile-fail tests for the derive's errors.
+
 ### Changed
 
+- **Breaking:** the derive now generates one generic impl,
+  `impl<DB: Database> ToRow<DB>`, bounded on every field type implementing
+  `sqlx::Encode` and `sqlx::Type` for `DB`, in place of separate impls for
+  Postgres and SQLite. It works with any SQLx backend (including MySQL),
+  and no longer requires both the `postgres` and `sqlite` features of sqlx.
+  A struct whose fields a backend can't encode no longer implements
+  `ToRow` for that backend.
+- **Breaking:** the generated code refers to `::sqlext::sqlx` instead of
+  `::sqlx`, so `sqlext` must be a dependency of any crate that uses the
+  derive.
+- **Breaking:** these are now compile errors: a repeated `table`, `column`,
+  `pkey` or `skip` option; `skip` combined with `pkey` or `column`; and a
+  struct-level `#[sqlext]` or `#[sqlext = ...]` that was previously ignored.
 - Rewrote the README: documented `#[sqlext(pkey)]` and every generated
   method, added an attribute reference, a `Delete` example, a note on
   Postgres placeholders, and known caveats.
 - Added this changelog.
+
+### Known limitations
+
+- On SQLite, borrowed `&str` and `&[u8]` fields don't get a `ToRow<Sqlite>`
+  impl, because sqlx only encodes them for the query's own lifetime.
 
 ## [0.2.2] - 2026-09-14
 
@@ -54,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `#[sqlext(column = "...")]` field attribute to set a column name.
 - `#[sqlext(skip)]` field attribute to leave a field out.
 
-[Unreleased]: https://github.com/awhow/sqlext/compare/d0293c9...HEAD
+[Unreleased]: https://github.com/awhow/sqlext/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/awhow/sqlext/compare/d0293c9...v0.3.0
 [0.2.2]: https://github.com/awhow/sqlext/compare/e53845d...d0293c9
 [0.2.1]: https://github.com/awhow/sqlext/compare/8ee2578...e53845d
 [0.2.0]: https://github.com/awhow/sqlext/compare/fe5d1a9...8ee2578

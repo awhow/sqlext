@@ -1,3 +1,16 @@
+//! Extensions for [SQLx](https://docs.rs/sqlx).
+//!
+//! The [`ToRow`] trait describes how a struct maps to a table row. Derive it
+//! with `#[derive(ToRow)]` (enabled by the default `derive` feature).
+
+/// The `sqlx` version this crate is built against. The derive macro refers
+/// to `sqlx` through this re-export, so your crate doesn't need its own
+/// `sqlx` dependency for the generated code to compile.
+pub use sqlx;
+
+#[cfg(feature = "derive")]
+pub use sqlext_derive::ToRow;
+
 use sqlx::database::Database;
 use sqlx::query::Query;
 

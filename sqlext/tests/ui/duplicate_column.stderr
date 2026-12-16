@@ -1,0 +1,5 @@
+error: duplicate `sqlext(column)` attribute
+ --> tests/ui/duplicate_column.rs:3:28
+  |
+3 |     #[sqlext(column = "a", column = "b")]
+  |                            ^^^^^^

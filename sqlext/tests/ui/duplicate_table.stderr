@@ -1,0 +1,5 @@
+error: duplicate `sqlext(table)` attribute
+ --> tests/ui/duplicate_table.rs:3:10
+  |
+3 | #[sqlext(table = "b")]
+  |          ^^^^^

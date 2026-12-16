@@ -6,8 +6,11 @@ The workspace contains two crates:
 
 | Crate           | Contents                                   |
 | --------------- | ------------------------------------------ |
-| `sqlext`        | The `ToRow<DB>` trait                      |
-| `sqlext-derive` | `#[derive(ToRow)]`, which implements it    |
+| `sqlext`        | The `ToRow<DB>` trait, and re-exports of `sqlx` and the derive |
+| `sqlext-derive` | `#[derive(ToRow)]`, which implements it                        |
+
+Depend on `sqlext` only; it re-exports the derive (through the default
+`derive` feature).
 
 `ToRow` describes how a struct maps to a table row: the table name, the
 column names, and how to bind the struct's fields to a query. You write the
@@ -18,18 +21,18 @@ SQL; `ToRow` supplies the names and the bindings.
 ```toml
 [dependencies]
 sqlext = { git = "https://github.com/awhow/sqlext" }
-sqlext-derive = { git = "https://github.com/awhow/sqlext" }
-sqlx = { version = "0.8", features = ["postgres", "sqlite"] }
+sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio"] }
 ```
 
-> **Note:** the derive currently generates impls for both `sqlx::Postgres`
-> and `sqlx::Sqlite`, so `sqlx` must be a direct dependency of your crate
-> with both the `postgres` and `sqlite` features enabled.
+Enable whichever `sqlx` database features you use. The derive works with
+any SQLx backend, and the generated code refers to `sqlx` through
+`sqlext::sqlx`, so it doesn't depend on how your crate names its `sqlx`
+dependency.
 
 ## Deriving `ToRow`
 
 ```rust
-use sqlext_derive::ToRow;
+use sqlext::ToRow;
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -41,7 +44,10 @@ pub struct Employee {
 }
 ```
 
-This generates, for each supported database:
+This generates one generic impl, `ToRow<DB>` for every SQLx database `DB`
+that can encode all of the struct's (non-skipped) field types. Here, `Uuid`
+and `String` work with Postgres and SQLite, so `Employee` implements both
+`ToRow<Postgres>` and `ToRow<Sqlite>`. The impl provides:
 
 | Method           | Returns                                                     |
 | ---------------- | ----------------------------------------------------------- |
@@ -67,7 +73,8 @@ field order, and each `*_bind` method binds in the same order as its matching
 | `#[sqlext(skip)]`                | field  | Leaves the field out of every column list and binding.    |
 
 Attributes can be combined: `#[sqlext(pkey, column = "employee_id")]`.
-An unknown attribute is a compile error.
+An unknown or repeated attribute is a compile error, as is `skip` together
+with `pkey` or `column`.
 
 ```rust
 #[derive(FromRow, Debug, Clone, ToRow)]
@@ -85,7 +92,17 @@ pub struct Employee {
 }
 ```
 
-Only structs with named fields are supported.
+Only structs with named fields are supported. Generic structs and structs
+with lifetime parameters work too:
+
+```rust
+#[derive(ToRow)]
+struct Tagged<T> {
+    #[sqlext(pkey)]
+    id: i64,
+    value: T,
+}
+```
 
 ## Using `ToRow`
 
@@ -162,7 +179,21 @@ emp.delete(&pool).await?;
   that are reserved words (such as `user` or `order`) need an explicit
   `table`/`column` attribute with the quoting your database expects, for
   example `#[sqlext(table = "\"user\"")]`.
-- Generic structs and structs with lifetime parameters aren't supported yet.
+- On SQLite, borrowed `&str` and `&[u8]` fields don't get a `ToRow<Sqlite>`
+  impl, because SQLite only encodes them for the query's own lifetime. Use
+  `String` and `Vec<u8>` instead. Postgres doesn't have this limitation.
+- If a field's type can't be encoded for a database, the struct doesn't
+  implement `ToRow` for it, and the compiler names the field type that's
+  missing `sqlx::Encode` or `sqlx::Type`.
+
+## Development
+
+```sh
+cargo test                                  # all tests
+TRYBUILD=overwrite cargo test --test ui     # regenerate expected compile errors
+```
+
+Tests run against an in-memory SQLite database; no server is needed.
 
 ## Changelog
 

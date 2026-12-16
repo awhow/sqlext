@@ -1,0 +1,5 @@
+error: unknown `sqlext` attribute
+ --> tests/ui/unknown_struct_attribute.rs:2:10
+  |
+2 | #[sqlext(schema = "public")]
+  |          ^^^^^^
