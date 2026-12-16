@@ -82,15 +82,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "convert_case"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "affbf0190ed2caf063e3def54ff444b449371d55c58e513a95ab98eca50adb49"
-dependencies = [
- "unicode-segmentation",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -876,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "sqlext"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "sqlext-derive",
  "sqlx",
@@ -886,9 +877,8 @@ dependencies = [
 
 [[package]]
 name = "sqlext-derive"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
- "convert_case",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -1300,12 +1290,6 @@ name = "unicode-properties"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "993ad287eb20e8ba755312801cfe1413e0f25d604075863acaddca10b04c1833"
-
-[[package]]
-name = "unicode-segmentation"
-version = "1.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9629274872b2bfaf8d66f5f15725007f635594914870f65218920345aa11aa8c"
 
 [[package]]
 name = "url"

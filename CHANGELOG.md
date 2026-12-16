@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
+### Changed
+
+- Declared the minimum supported Rust version, 1.88 (`rust-version` in
+  both crates). Older toolchains now get a clear error instead of syntax
+  errors.
+- Corrected the `ToRow::columns()` docs: columns are in struct field order,
+  not primary-key columns followed by data columns.
+
+### Removed
+
+- The unused `convert_case` dependency of `sqlext-derive`.
+- Commented-out `values()`, `pkey_values()` and `data_values()` from the
+  `ToRow` trait. They were never part of the public API.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
@@ -84,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `#[sqlext(column = "...")]` field attribute to set a column name.
 - `#[sqlext(skip)]` field attribute to leave a field out.
 
-[Unreleased]: https://github.com/awhow/sqlext/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/awhow/sqlext/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/awhow/sqlext/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/awhow/sqlext/compare/d0293c9...v0.3.0
 [0.2.2]: https://github.com/awhow/sqlext/compare/e53845d...d0293c9
 [0.2.1]: https://github.com/awhow/sqlext/compare/8ee2578...e53845d
