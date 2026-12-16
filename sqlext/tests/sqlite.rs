@@ -255,7 +255,8 @@ struct Empty {
 
 #[test]
 fn struct_with_no_columns() {
-    assert!(<Empty as ToRow<Sqlite>>::columns().is_empty());
-    assert!(<Empty as ToRow<Sqlite>>::pkey_columns().is_empty());
-    assert!(<Empty as ToRow<Sqlite>>::data_columns().is_empty());
+    const NONE: [&str; 0] = [];
+    assert_eq!(<Empty as ToRow<Sqlite>>::columns(), NONE);
+    assert_eq!(<Empty as ToRow<Sqlite>>::pkey_columns(), NONE);
+    assert_eq!(<Empty as ToRow<Sqlite>>::data_columns(), NONE);
 }
