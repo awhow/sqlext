@@ -67,7 +67,7 @@ field order, and each `*_bind` method binds in the same order as its matching
 
 | Attribute                        | Where  | Effect                                                    |
 | -------------------------------- | ------ | --------------------------------------------------------- |
-| `#[sqlext(table = "employees")]` | struct | Table name. Defaults to the struct name in `snake_case` (`EmployeeRecord` → `employee_record`). |
+| `#[sqlext(table = "employees")]` | struct | Table name. Defaults to the struct name in lowercase (`EmployeeRecord` → `employeerecord`). |
 | `#[sqlext(quote)]`               | struct | Wraps the table and column names in double quotes. See [Reserved words](#reserved-words). |
 | `#[sqlext(column = "emp_name")]` | field  | Column name. Defaults to the field name.                  |
 | `#[sqlext(pkey)]`                | field  | Marks the column as part of the primary key.              |

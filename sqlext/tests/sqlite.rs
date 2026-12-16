@@ -261,7 +261,8 @@ fn struct_with_no_columns() {
     assert_eq!(<Empty as ToRow<Sqlite>>::data_columns(), NONE);
 }
 
-/// Multi-word struct names become `snake_case` table names.
+/// The default table name is the struct name in lowercase, without
+/// underscores.
 #[derive(ToRow)]
 struct EmployeeRecord {
     _id: i64,
@@ -277,7 +278,7 @@ struct Keyword {
 fn default_names() {
     assert_eq!(
         <EmployeeRecord as ToRow<Sqlite>>::table_name(),
-        "employee_record"
+        "employeerecord"
     );
     assert_eq!(<Keyword as ToRow<Sqlite>>::columns(), ["type"]);
     let _ = Keyword {

@@ -112,35 +112,6 @@ fn parse_field_opts(field: &syn::Field) -> syn::Result<FieldOpts> {
     Ok(opts)
 }
 
-/// Converts a `CamelCase` struct name to `snake_case`.
-///
-/// A word starts at an uppercase letter that follows a lowercase letter or a
-/// digit, or that follows an uppercase letter and precedes a lowercase one,
-/// so `HTTPRequest` becomes `http_request`.
-fn to_snake_case(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    let mut prev: Option<char> = None;
-    let mut chars = name.chars().peekable();
-
-    while let Some(c) = chars.next() {
-        if c.is_uppercase() {
-            let next_is_lower = chars.peek().is_some_and(|n| n.is_lowercase());
-            let starts_word = prev.is_some_and(|p| {
-                p.is_lowercase() || p.is_ascii_digit() || (p.is_uppercase() && next_is_lower)
-            });
-            if starts_word {
-                out.push('_');
-            }
-            out.extend(c.to_lowercase());
-        } else {
-            out.push(c);
-        }
-        prev = Some(c);
-    }
-
-    out
-}
-
 /// Wraps an SQL identifier in double quotes, doubling any quotes inside it.
 fn quote_ident(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
@@ -242,7 +213,7 @@ fn derive_torow_impl(input: TokenStream) -> syn::Result<proc_macro2::TokenStream
 
     let table_name = struct_opts
         .table
-        .unwrap_or_else(|| to_snake_case(&name.unraw().to_string()));
+        .unwrap_or_else(|| name.unraw().to_string().to_lowercase());
     let table_name = if struct_opts.quote {
         quote_table(&table_name)
     } else {
@@ -308,25 +279,7 @@ fn derive_torow_impl(input: TokenStream) -> syn::Result<proc_macro2::TokenStream
 
 #[cfg(test)]
 mod tests {
-    use super::{quote_ident, quote_table, to_snake_case};
-
-    #[test]
-    fn snake_case() {
-        let cases = [
-            ("Employee", "employee"),
-            ("EmployeeRecord", "employee_record"),
-            ("HTTPRequest", "http_request"),
-            ("ApiV2Key", "api_v2_key"),
-            ("Employee2", "employee2"),
-            ("Employee2Record", "employee2_record"),
-            ("ABC", "abc"),
-            ("Already_Snake", "already_snake"),
-            ("lowercase", "lowercase"),
-        ];
-        for (input, expected) in cases {
-            assert_eq!(to_snake_case(input), expected, "input: {input}");
-        }
-    }
+    use super::{quote_ident, quote_table};
 
     #[test]
     fn quoting() {
