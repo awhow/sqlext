@@ -247,3 +247,42 @@ async fn postgres_only_field_types() -> Result<(), sqlx::Error> {
     );
     Ok(())
 }
+
+/// `user` and `order` are reserved words in Postgres, so the SQL only works
+/// with the names quoted.
+#[derive(Debug, PartialEq, Eq, FromRow, ToRow)]
+#[sqlext(quote)]
+struct User {
+    #[sqlext(pkey)]
+    id: i64,
+    order: i32,
+}
+
+#[tokio::test]
+async fn quoted_names() -> Result<(), sqlx::Error> {
+    let Some(mut conn) = connect().await? else {
+        return Ok(());
+    };
+    sqlx::query(r#"CREATE TEMP TABLE "user" (id BIGINT PRIMARY KEY, "order" INTEGER NOT NULL)"#)
+        .execute(&mut conn)
+        .await?;
+
+    let mut user = User { id: 1, order: 10 };
+    insert(&mut conn, &user).await?;
+    user.order = 20;
+    update(&mut conn, &user).await?;
+
+    let rows: Vec<User> = sqlx::query_as(r#"SELECT * FROM "user""#)
+        .fetch_all(&mut conn)
+        .await?;
+    assert_eq!(rows, [user]);
+
+    for row in &rows {
+        delete(&mut conn, row).await?;
+    }
+    let count: i64 = sqlx::query_scalar(r#"SELECT COUNT(*) FROM "user""#)
+        .fetch_one(&mut conn)
+        .await?;
+    assert_eq!(count, 0);
+    Ok(())
+}

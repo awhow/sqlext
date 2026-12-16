@@ -67,7 +67,8 @@ field order, and each `*_bind` method binds in the same order as its matching
 
 | Attribute                        | Where  | Effect                                                    |
 | -------------------------------- | ------ | --------------------------------------------------------- |
-| `#[sqlext(table = "employees")]` | struct | Table name. Defaults to the struct name in lowercase.     |
+| `#[sqlext(table = "employees")]` | struct | Table name. Defaults to the struct name in `snake_case` (`EmployeeRecord` → `employee_record`). |
+| `#[sqlext(quote)]`               | struct | Wraps the table and column names in double quotes. See [Reserved words](#reserved-words). |
 | `#[sqlext(column = "emp_name")]` | field  | Column name. Defaults to the field name.                  |
 | `#[sqlext(pkey)]`                | field  | Marks the column as part of the primary key.              |
 | `#[sqlext(skip)]`                | field  | Leaves the field out of every column list and binding.    |
@@ -173,12 +174,36 @@ emp.insert(&pool).await?;
 emp.delete(&pool).await?;
 ```
 
+### Reserved words
+
+By default, table and column names go into SQL as-is. A name that's a
+reserved word, such as a `User` struct (table `user`) or an `order` field,
+produces invalid SQL. Add `#[sqlext(quote)]` to quote every name:
+
+```rust
+#[derive(ToRow)]
+#[sqlext(quote)]
+struct User {
+    #[sqlext(pkey)]
+    id: i64,
+    order: i32,
+}
+
+// table_name() == r#""user""#
+// columns()    == [r#""id""#, r#""order""#]
+```
+
+- A `.` in the table name separates a schema from the table, and each part
+  is quoted: `#[sqlext(table = "public.user", quote)]` gives
+  `"public"."user"`.
+- Quoted names are case-sensitive in Postgres: `"Employee"` and `employee`
+  are different tables. Default names are always lowercase, so this only
+  matters for names you set with `table` or `column`.
+- Double quotes are standard SQL and work with Postgres and SQLite. MySQL
+  uses backticks instead, unless its `ANSI_QUOTES` mode is on.
+
 ## Caveats
 
-- Table and column names are inserted into SQL as-is, without quoting. Names
-  that are reserved words (such as `user` or `order`) need an explicit
-  `table`/`column` attribute with the quoting your database expects, for
-  example `#[sqlext(table = "\"user\"")]`.
 - On SQLite, borrowed `&str` and `&[u8]` fields don't get a `ToRow<Sqlite>`
   impl, because SQLite only encodes them for the query's own lifetime. Use
   `String` and `Vec<u8>` instead. Postgres doesn't have this limitation.

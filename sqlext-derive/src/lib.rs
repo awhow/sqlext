@@ -1,6 +1,7 @@
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{GenericParam, Ident, Lifetime, Meta, TypeParam, parse_quote};
 
@@ -16,6 +17,7 @@ pub fn derive_torow(input: TokenStream) -> TokenStream {
 #[derive(Default)]
 struct StructOpts {
     table: Option<String>,
+    quote: bool,
 }
 
 /// Field-level `#[sqlext(...)]` options.
@@ -53,6 +55,12 @@ fn parse_struct_opts(attrs: &[syn::Attribute]) -> syn::Result<StructOpts> {
             if meta.path.is_ident("table") {
                 once(opts.table.is_some(), &meta, "table")?;
                 opts.table = Some(meta.value()?.parse::<syn::LitStr>()?.value());
+                return Ok(());
+            }
+
+            if meta.path.is_ident("quote") {
+                once(opts.quote, &meta, "quote")?;
+                opts.quote = true;
                 return Ok(());
             }
 
@@ -102,6 +110,49 @@ fn parse_field_opts(field: &syn::Field) -> syn::Result<FieldOpts> {
     }
 
     Ok(opts)
+}
+
+/// Converts a `CamelCase` struct name to `snake_case`.
+///
+/// A word starts at an uppercase letter that follows a lowercase letter or a
+/// digit, or that follows an uppercase letter and precedes a lowercase one,
+/// so `HTTPRequest` becomes `http_request`.
+fn to_snake_case(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut prev: Option<char> = None;
+    let mut chars = name.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        if c.is_uppercase() {
+            let next_is_lower = chars.peek().is_some_and(|n| n.is_lowercase());
+            let starts_word = prev.is_some_and(|p| {
+                p.is_lowercase() || p.is_ascii_digit() || (p.is_uppercase() && next_is_lower)
+            });
+            if starts_word {
+                out.push('_');
+            }
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+        prev = Some(c);
+    }
+
+    out
+}
+
+/// Wraps an SQL identifier in double quotes, doubling any quotes inside it.
+fn quote_ident(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
+}
+
+/// Quotes each dot-separated part of a table name, so a schema-qualified
+/// `public.user` becomes `"public"."user"`.
+fn quote_table(name: &str) -> String {
+    name.split('.')
+        .map(quote_ident)
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 /// The impl's generics: the struct's own, plus the database type parameter
@@ -167,7 +218,12 @@ fn derive_torow_impl(input: TokenStream) -> syn::Result<proc_macro2::TokenStream
             continue;
         }
 
-        let column = opts.column.unwrap_or_else(|| ident.to_string());
+        let column = opts.column.unwrap_or_else(|| ident.unraw().to_string());
+        let column = if struct_opts.quote {
+            quote_ident(&column)
+        } else {
+            column
+        };
         let bind = quote! { query = query.bind(&self.#ident); };
 
         columns.push(column.clone());
@@ -186,7 +242,12 @@ fn derive_torow_impl(input: TokenStream) -> syn::Result<proc_macro2::TokenStream
 
     let table_name = struct_opts
         .table
-        .unwrap_or_else(|| name.to_string().to_lowercase());
+        .unwrap_or_else(|| to_snake_case(&name.unraw().to_string()));
+    let table_name = if struct_opts.quote {
+        quote_table(&table_name)
+    } else {
+        table_name
+    };
 
     // Names that can't clash with the user's own generic parameters.
     let db = Ident::new("__SqlextDb", Span::call_site());
@@ -243,4 +304,35 @@ fn derive_torow_impl(input: TokenStream) -> syn::Result<proc_macro2::TokenStream
             }
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{quote_ident, quote_table, to_snake_case};
+
+    #[test]
+    fn snake_case() {
+        let cases = [
+            ("Employee", "employee"),
+            ("EmployeeRecord", "employee_record"),
+            ("HTTPRequest", "http_request"),
+            ("ApiV2Key", "api_v2_key"),
+            ("Employee2", "employee2"),
+            ("Employee2Record", "employee2_record"),
+            ("ABC", "abc"),
+            ("Already_Snake", "already_snake"),
+            ("lowercase", "lowercase"),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(to_snake_case(input), expected, "input: {input}");
+        }
+    }
+
+    #[test]
+    fn quoting() {
+        assert_eq!(quote_ident("user"), r#""user""#);
+        assert_eq!(quote_ident(r#"we"ird"#), r#""we""ird""#);
+        assert_eq!(quote_table("user"), r#""user""#);
+        assert_eq!(quote_table("public.user"), r#""public"."user""#);
+    }
 }

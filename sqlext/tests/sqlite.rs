@@ -260,3 +260,104 @@ fn struct_with_no_columns() {
     assert_eq!(<Empty as ToRow<Sqlite>>::pkey_columns(), NONE);
     assert_eq!(<Empty as ToRow<Sqlite>>::data_columns(), NONE);
 }
+
+/// Multi-word struct names become `snake_case` table names.
+#[derive(ToRow)]
+struct EmployeeRecord {
+    _id: i64,
+}
+
+/// Raw identifiers lose their `r#` prefix.
+#[derive(ToRow)]
+struct Keyword {
+    r#type: String,
+}
+
+#[test]
+fn default_names() {
+    assert_eq!(
+        <EmployeeRecord as ToRow<Sqlite>>::table_name(),
+        "employee_record"
+    );
+    assert_eq!(<Keyword as ToRow<Sqlite>>::columns(), ["type"]);
+    let _ = Keyword {
+        r#type: String::new(),
+    }
+    .r#type;
+}
+
+/// `order` and `group` are reserved words in SQLite, so the SQL only works
+/// with the names quoted.
+#[derive(Debug, PartialEq, Eq, FromRow, ToRow)]
+#[sqlext(quote)]
+struct Order {
+    #[sqlext(pkey)]
+    id: i64,
+    group: String,
+}
+
+/// The same table, schema-qualified: SQLite's main database is `main`.
+#[derive(ToRow)]
+#[sqlext(table = "main.order", quote)]
+struct QualifiedOrder {
+    #[sqlext(pkey)]
+    id: i64,
+    group: String,
+}
+
+#[tokio::test]
+async fn quoted_names() -> Result<(), sqlx::Error> {
+    assert_eq!(<Order as ToRow<Sqlite>>::table_name(), r#""order""#);
+    assert_eq!(
+        <Order as ToRow<Sqlite>>::columns(),
+        [r#""id""#, r#""group""#]
+    );
+    assert_eq!(
+        <QualifiedOrder as ToRow<Sqlite>>::table_name(),
+        r#""main"."order""#
+    );
+
+    let mut conn = connect().await?;
+    sqlx::query(r#"CREATE TABLE "order" (id INTEGER PRIMARY KEY, "group" TEXT NOT NULL)"#)
+        .execute(&mut conn)
+        .await?;
+
+    let mut order = Order {
+        id: 1,
+        group: "a".into(),
+    };
+    insert(&mut conn, &order).await?;
+    order.group = "b".into();
+    update(&mut conn, &order).await?;
+    insert(
+        &mut conn,
+        &QualifiedOrder {
+            id: 2,
+            group: "c".into(),
+        },
+    )
+    .await?;
+
+    let rows: Vec<Order> = sqlx::query_as(r#"SELECT * FROM "order" ORDER BY id"#)
+        .fetch_all(&mut conn)
+        .await?;
+    assert_eq!(
+        rows,
+        [
+            order,
+            Order {
+                id: 2,
+                group: "c".into()
+            }
+        ]
+    );
+
+    for row in &rows {
+        delete(&mut conn, row).await?;
+    }
+    let count: i64 = sqlx::query_scalar(r#"SELECT COUNT(*) FROM "order""#)
+        .fetch_one(&mut conn)
+        .await?;
+    assert_eq!(count, 0);
+    Ok(())
+}

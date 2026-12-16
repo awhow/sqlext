@@ -1,8 +1,13 @@
 [package]
 name = "sqlext-derive"
-version = "0.3.1"
-edition = "2024"
-rust-version = "1.88"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Derive macro for the sqlext crate's ToRow trait. Use it through sqlext."
+keywords = ["sqlx", "sql", "database", "derive"]
+categories = ["database"]
 
 [lib]
 proc-macro = true

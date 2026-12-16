@@ -7,13 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
 ### Added
 
+- `#[sqlext(quote)]` struct attribute, which wraps the table and column
+  names in double quotes, so reserved words such as `user` and `order` work.
+  Each dot-separated part of a table name is quoted separately
+  (`"public"."user"`).
+- License files: dual-licensed under MIT or Apache-2.0.
+- crates.io metadata (description, license, repository, keywords and
+  categories) for both crates.
 - Postgres integration tests (`tests/postgres.rs`), which run when
   `DATABASE_URL` is set.
 - `CONTRIBUTING.md` with how to run the tests.
 - GitHub Actions CI: formatting, clippy, all tests (with a Postgres
   service), and a build check on Rust 1.88.
+
+### Changed
+
+- **Breaking:** the default table name is now the struct name in
+  `snake_case` instead of lowercase: `EmployeeRecord` maps to
+  `employee_record`, not `employeerecord`. Single-word names are unchanged.
+  Add `#[sqlext(table = "employeerecord")]` to keep the old name.
+- `sqlext` requires the exact same version of `sqlext-derive`
+  (`=x.y.z`), since the generated code depends on `sqlext`'s internals.
+
+### Fixed
+
+- Raw identifiers lose their `r#` prefix: a field `r#type` maps to the
+  column `type`, not `r#type`.
 
 ## [0.3.1] - 2026-12-15
 
@@ -108,7 +131,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `#[sqlext(column = "...")]` field attribute to set a column name.
 - `#[sqlext(skip)]` field attribute to leave a field out.
 
-[Unreleased]: https://github.com/awhow/sqlext/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/awhow/sqlext/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/awhow/sqlext/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/awhow/sqlext/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/awhow/sqlext/compare/d0293c9...v0.3.0
 [0.2.2]: https://github.com/awhow/sqlext/compare/e53845d...d0293c9
